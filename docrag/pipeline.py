@@ -5,7 +5,7 @@ from __future__ import annotations
 import time
 
 from docrag.config import Settings
-from docrag.generate import NOT_FOUND, build_prompt, is_not_found, parse_citations
+from docrag.generate import NOT_FOUND, build_prompt, clean_answer, is_not_found, parse_citations
 from docrag.llm import LLM
 from docrag.models import Answer
 from docrag.retrieve import above_threshold, retrieve
@@ -44,7 +44,7 @@ def answer_question(question: str, settings: Settings, llm: LLM, store: VectorSt
     if not context:
         return done(NOT_FOUND, "below_threshold")
     system, user = build_prompt(cleaned, context, settings.domain)
-    reply = llm.chat(system, user).strip()
+    reply = clean_answer(llm.chat(system, user))
     if is_not_found(reply):
         return done(NOT_FOUND, "model_not_found")
     return done(reply, None, parse_citations(reply, context))

@@ -1,11 +1,15 @@
 # Runs the API only; Ollama runs on the host (`ollama serve`) so models are not stored twice.
 # Linux: host networking lets the container reach host Ollama on localhost:11434.
-# macOS/Windows: remove network_mode, add ports ["8000:8000"] and set
+# macOS/Windows: remove network_mode and command, add ports ["127.0.0.1:8000:8000"] and set
 #   OLLAMA_URL=http://host.docker.internal:11434
+# The .chroma volume is written by a container user with UID 1000; if your user ID differs,
+# run `docrag ingest` inside the container instead.
 services:
   api:
     build: .
     network_mode: host
+    # Listen on localhost only, so other machines on your network cannot reach the API.
+    command: ["uvicorn", "docrag.api:build_default_app", "--factory", "--host", "127.0.0.1", "--port", "8000"]
     environment:
       OLLAMA_URL: http://localhost:11434
       RAG_DOMAIN: ${RAG_DOMAIN:-the provided documents}

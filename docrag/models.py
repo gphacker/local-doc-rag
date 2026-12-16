@@ -43,3 +43,9 @@ class Answer:
     citations: tuple[Citation, ...]
     retrieved: tuple[Retrieved, ...]
     latency_ms: int
+
+
+@dataclass(frozen=True)
+class IngestResult:
+    chunks: int
+    skipped: tuple[tuple[str, str], ...]  # (file name, reason)

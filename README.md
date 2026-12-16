@@ -14,7 +14,15 @@ transactions (STRAN), corrections (SCORR), reconciliations (SRECON) and
 acknowledgements (ACK). It's a long, table-heavy spec, which makes it a realistic
 test for retrieval.
 
-<!-- EXAMPLE -->
+Real output from the demo (llama3.2:3b on a laptop CPU, about 50 seconds):
+
+```text
+$ export RAG_DOMAIN="the US NIOP toll interoperability specification"
+$ docrag ask "What does Posting Disposition P mean in an SRECON record?"
+[2][5] According to the NIOP_ICD_v2.0, p.33, 6.7 Data Records/Fields, Posting Disposition P means
+"Posted successfully or accepted" and indicates that the transaction was accepted by the Home Agency.
+  [2] NIOP_ICD_v2.0 p.33 (6.7 Data Records/Fields)
+```
 
 ## How it works
 
@@ -154,7 +162,7 @@ a question and press **Execute**.
 | Endpoint | Purpose |
 |---|---|
 | `POST /ask` `{"question": "..."}` | Answer with `citations`, `refused`, `refusal_reason`, `retrieved` (raw top-k with scores) and `latency_ms` |
-| `POST /ingest` | Rebuild the index from `data/*.pdf` |
+| `POST /ingest` | Rebuild the index from `data/*.pdf`; returns `chunks` and any `skipped` unreadable files |
 | `GET /health` | `{"ollama": true, "chunks": 250}` |
 
 Errors return `{"detail": ...}`: 422 for a blank question or one over 500
@@ -182,6 +190,8 @@ macOS/Windows, follow the comment in `docker-compose.yml`.
 | `error: No PDFs to ingest` | Put PDFs in `data/` or run `./scripts/download_niop_docs.sh` (step 5) |
 | `Ollama error: model ... not found` | Run the `ollama pull` commands (step 2) |
 | `ensurepip is not available` when creating `.venv` | `sudo apt install python3-venv` |
+| `warning: skipped file.pdf (...)` | That file is corrupt, encrypted or not a PDF; the others were indexed |
+| `No text could be extracted ... need OCR` | Your PDFs are scanned images; run them through an OCR tool first |
 | `docrag: command not found` | Activate the environment: `source .venv/bin/activate` |
 
 ### Settings (optional)
@@ -209,10 +219,9 @@ docrag/
   api.py         FastAPI app: /ask, /ingest, /health
   cli.py         docrag ingest | ask | eval
   evaluate.py    gold-question metrics, results table, answers CSV
-eval/            questions.yaml (gold set), results.md, runs.jsonl
+eval/            questions.yaml (gold set); `docrag eval` writes results.md and runs.jsonl here
 scripts/         download_niop_docs.sh (public IBTTA PDFs for the demo)
 tests/           unit + API tests (fake LLM) and one slow end-to-end test
-docs/            design spec and implementation plan
 ```
 
 ## Evaluation (NIOP demo)
@@ -235,12 +244,12 @@ docrag eval      # writes eval/results.md and eval/answers.csv
 Answer **faithfulness** is labelled by hand in `eval/answers.csv` rather than by
 an LLM judge, because a 3B model grading its own answers isn't reliable.
 
-<!-- RESULTS -->
+Results for the demo set will be published in [`eval/results.md`](eval/results.md) after the first full run (about 30 minutes on CPU).
 
 ## Tests
 
 ```bash
-pytest              # 34 fast tests; Ollama is replaced by a deterministic fake
+pytest              # fast tests; Ollama is replaced by a deterministic fake
 pytest -m slow      # end-to-end against a real local Ollama and the PDFs
 ```
 
@@ -249,7 +258,7 @@ pytest -m slow      # end-to-end against a real local Ollama and the PDFs
 - A 3B model on CPU is slow (several seconds per answer) and can phrase things loosely.
 - Table extraction from PDFs isn't perfect. Very wide tables can be split across chunks.
 - Scanned PDFs (images of pages) have no text to extract, so they're skipped; there's no OCR.
-- Password-protected PDFs can't be read.
+- Password-protected or corrupt PDFs can't be read. They are skipped with a warning, and the other files are still indexed.
 - Works best in English; both models are mainly English.
 
 ## Demo documents

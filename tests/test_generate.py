@@ -1,4 +1,4 @@
-from docrag.generate import NOT_FOUND, build_prompt, is_not_found, parse_citations
+from docrag.generate import NOT_FOUND, build_prompt, clean_answer, is_not_found, parse_citations, unique_sources
 from docrag.models import Chunk, Retrieved
 
 
@@ -41,3 +41,20 @@ def test_prompt_uses_configured_domain():
 def test_not_found_text_is_generic():
     assert NOT_FOUND == "Not found in the provided documents."
     assert is_not_found("Not found in the provided documents.")
+
+
+def test_prompt_forbids_copying_headers():
+    system, _ = build_prompt("q", _hits(1), domain="the provided documents")
+    assert "Do not copy the passage headers" in system
+
+
+def test_clean_answer_strips_echoed_header_lines():
+    raw = "[2] (NIOP_ICD_v2.0, p.33, 6.7 Data Records/Fields) [5]\n\nP means accepted [2]."
+    assert clean_answer(raw) == "P means accepted [2]."
+    assert clean_answer("P means accepted [2].") == "P means accepted [2]."
+
+
+def test_unique_sources_keeps_first_citation_per_page():
+    cites = parse_citations("a [1] b [2]", [_hits(5)[0], _hits(5)[0]])
+    assert len(cites) == 2
+    assert [c.n for c in unique_sources(cites)] == [1]

@@ -6,6 +6,7 @@ import argparse
 import sys
 
 from docrag.config import load_settings
+from docrag.generate import unique_sources
 from docrag.ingest import ingest
 from docrag.llm import OllamaClient, OllamaUnavailable
 from docrag.pipeline import EmptyIndex, answer_question
@@ -27,11 +28,14 @@ def _run(command: str, args: argparse.Namespace) -> None:
     llm = OllamaClient(settings.ollama_url, settings.chat_model, settings.embed_model)
     store = VectorStore(settings.db_dir, settings.collection)
     if command == "ingest":
-        print(f"Indexed {ingest(sorted(settings.data_dir.glob('*.pdf')), settings, llm, store)} chunks")
+        result = ingest(sorted(settings.data_dir.glob("*.pdf")), settings, llm, store)
+        for name, reason in result.skipped:
+            print(f"warning: skipped {name} ({reason})", file=sys.stderr)
+        print(f"Indexed {result.chunks} chunks")
     elif command == "ask":
         answer = answer_question(args.question, settings, llm, store)
         print(answer.answer)
-        for c in answer.citations:
+        for c in unique_sources(answer.citations):
             print(f"  [{c.n}] {c.doc} p.{c.page}" + (f" ({c.section})" if c.section else ""))
     else:
         from docrag.evaluate import main as run_eval

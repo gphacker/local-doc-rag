@@ -42,7 +42,8 @@ def create_app(settings: Settings, llm: LLM, store: VectorStore) -> FastAPI:
     @app.post("/ingest")
     def ingest_docs() -> dict:
         pdfs = sorted(settings.data_dir.glob("*.pdf"))
-        return {"chunks": ingest(pdfs, settings, llm, store)}
+        result = ingest(pdfs, settings, llm, store)
+        return {"chunks": result.chunks, "skipped": [{"file": f, "reason": r} for f, r in result.skipped]}
 
     @app.get("/health")
     def health() -> dict:

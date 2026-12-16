@@ -20,7 +20,7 @@ def test_end_to_end(tmp_path):
         pytest.skip("run scripts/download_niop_docs.sh first")
     llm = OllamaClient(settings.ollama_url, settings.chat_model, settings.embed_model)
     store = VectorStore(tmp_path / "chroma", "e2e")
-    assert ingest(pdfs, settings, llm, store) > 100
+    assert ingest(pdfs, settings, llm, store).chunks > 100
     answer = answer_question("What does the SRECON file reconcile?", settings, llm, store)
     assert not answer.refused, answer
     assert answer.citations
