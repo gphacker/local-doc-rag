@@ -1,0 +1,125 @@
+# Gold questions for the NIOP RAG evaluation.
+# Pages are PDF page numbers (1-based, as cited by the app), not the printed footer numbers.
+# Drafted from the public PDFs; each expected page is where that answer appears.
+# doc ids: ICD = NIOP_ICD_v2.0, BR = NIOP_Business_Rules_AppA_v1.0
+
+- id: icd-01
+  question: Which transport is used for Tag Validation List and Plate Validation List data, and which for transaction, correction and reconciliation data?
+  answerable: true
+  expected: [{doc: NIOP_ICD_v2.0, pages: [6]}]
+- id: icd-02
+  question: Must XML files exchanged over SFTP be compressed?
+  answerable: true
+  expected: [{doc: NIOP_ICD_v2.0, pages: [6]}]
+- id: icd-03
+  question: Who creates the Tag Validation List and how does the Home Hub handle TVLs from multiple Home Agencies?
+  answerable: true
+  expected: [{doc: NIOP_ICD_v2.0, pages: [9]}]
+- id: icd-04
+  question: What should a Hub do if a TVL file transfer fails?
+  answerable: true
+  expected: [{doc: NIOP_ICD_v2.0, pages: [9]}]
+- id: icd-05
+  question: What are the allowed Tag Status values in a TVL detail record?
+  answerable: true
+  expected: [{doc: NIOP_ICD_v2.0, pages: [11]}]
+- id: icd-06
+  question: What happens to a tag that is omitted from a Bulk TVL?
+  answerable: true
+  expected: [{doc: NIOP_ICD_v2.0, pages: [11]}]
+- id: icd-07
+  question: What is the purpose of Plate Validation List data and who creates it?
+  answerable: true
+  expected: [{doc: NIOP_ICD_v2.0, pages: [15]}]
+- id: icd-08
+  question: Who creates transaction data and what does it inform the Home Hub about?
+  answerable: true
+  expected: [{doc: NIOP_ICD_v2.0, pages: [20]}]
+- id: icd-09
+  question: What is the Submission Type value in the transaction data header?
+  answerable: true
+  expected: [{doc: NIOP_ICD_v2.0, pages: [20]}]
+- id: icd-10
+  question: What do the record types TB01 and TC02 mean in a STRAN detail record?
+  answerable: true
+  expected: [{doc: NIOP_ICD_v2.0, pages: [21]}]
+- id: icd-11
+  question: If a video transaction's license plate matches a record in the TVL, how should the transaction be submitted?
+  answerable: true
+  expected: [{doc: NIOP_ICD_v2.0, pages: [25]}]
+- id: icd-12
+  question: What is correction (SCORR) data used for?
+  answerable: true
+  expected: [{doc: NIOP_ICD_v2.0, pages: [26]}]
+- id: icd-13
+  question: What does Correction Reason I mean in an SCORR record?
+  answerable: true
+  expected: [{doc: NIOP_ICD_v2.0, pages: [28]}]
+- id: icd-14
+  question: What are the rules for the new toll amount when the Correction Reason is T?
+  answerable: true
+  expected: [{doc: NIOP_ICD_v2.0, pages: [28]}]
+- id: icd-15
+  question: Who creates reconciliation (SRECON) data and what is it for?
+  answerable: true
+  expected: [{doc: NIOP_ICD_v2.0, pages: [31]}]
+- id: icd-16
+  question: What does Posting Disposition P mean in an SRECON record?
+  answerable: true
+  expected: [{doc: NIOP_ICD_v2.0, pages: [33]}]
+- id: icd-17
+  question: Can a transaction reconciled with Posting Disposition D be resubmitted, and how?
+  answerable: true
+  expected: [{doc: NIOP_ICD_v2.0, pages: [30, 33]}]
+- id: icd-18
+  question: How are acknowledgements for transaction, correction and reconciliation data delivered?
+  answerable: true
+  expected: [{doc: NIOP_ICD_v2.0, pages: [36]}]
+- id: icd-19
+  question: What does ACK Return Code 01 mean?
+  answerable: true
+  expected: [{doc: NIOP_ICD_v2.0, pages: [38]}]
+- id: icd-20
+  question: Why does the Away Hub send a second acknowledgement with Return Code 10 for a TVL?
+  answerable: true
+  expected: [{doc: NIOP_ICD_v2.0, pages: [36, 39]}]
+- id: icd-21
+  question: How many records may an acknowledgement file or web service request contain?
+  answerable: true
+  expected: [{doc: NIOP_ICD_v2.0, pages: [39]}]
+- id: br-01
+  question: In what time format must dates and times be when reports are shared between hubs?
+  answerable: true
+  expected: [{doc: NIOP_Business_Rules_AppA_v1.0, pages: [4]}]
+- id: br-02
+  question: Which fields must the NIOP Transaction Reconciliation Summary Report contain at a minimum?
+  answerable: true
+  expected: [{doc: NIOP_Business_Rules_AppA_v1.0, pages: [4]}]
+- id: br-03
+  question: Which date is used for reconciliation purposes between hubs in the settlement reports?
+  answerable: true
+  expected: [{doc: NIOP_Business_Rules_AppA_v1.0, pages: [10]}]
+- id: br-04
+  question: Which submissions must be reported in the Submission Performance report?
+  answerable: true
+  expected: [{doc: NIOP_Business_Rules_AppA_v1.0, pages: [14]}]
+- id: no-01
+  question: What is the NPCI NETC FASTag vehicle class code for a car?
+  answerable: false
+  expected: []
+- id: no-02
+  question: What toll rate does the Florida Turnpike charge per mile?
+  answerable: false
+  expected: []
+- id: no-03
+  question: Which Kafka topic should a hub publish STRAN records to?
+  answerable: false
+  expected: []
+- id: no-04
+  question: What late-payment penalty applies when a Home Hub sends SRECON late in Texas?
+  answerable: false
+  expected: []
+- id: no-05
+  question: How many interoperability hubs operate in India?
+  answerable: false
+  expected: []
