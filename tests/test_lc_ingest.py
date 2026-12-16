@@ -88,3 +88,52 @@ def test_lc_ingest_replaces_previous_index(tmp_path):
 def test_lc_ingest_without_pdfs_raises(tmp_path):
     with pytest.raises(FileNotFoundError):
         lc_ingest([], BowEmbeddings(), tmp_path / "db", "docs_lc", 800, 150)
+
+
+class DownEmbeddings(Embeddings):
+    def embed_documents(self, texts):
+        raise ConnectionError("ollama down")
+
+    def embed_query(self, text):
+        raise ConnectionError("ollama down")
+
+
+class RecordingEmbeddings(BowEmbeddings):
+    def __init__(self):
+        self.batch_sizes = []
+
+    def embed_documents(self, texts):
+        self.batch_sizes.append(len(texts))
+        return super().embed_documents(texts)
+
+
+def test_failed_embedding_keeps_the_previous_index(tmp_path):
+    _write_pdf(tmp_path / "a.pdf", "first version")
+    kwargs = dict(persist_dir=tmp_path / "db", collection="docs_lc", chunk_size=800, chunk_overlap=150)
+    lc_ingest([tmp_path / "a.pdf"], BowEmbeddings(), **kwargs)
+
+    with pytest.raises(ConnectionError):
+        lc_ingest([tmp_path / "a.pdf"], DownEmbeddings(), **kwargs)
+
+    from docrag.lc_ingest import open_store
+    assert len(open_store(BowEmbeddings(), tmp_path / "db", "docs_lc").get()["ids"]) == 1
+
+
+def test_embeddings_are_requested_in_batches(tmp_path):
+    for i in range(3):
+        _write_pdf(tmp_path / f"p{i}.pdf", "posting " * 120)
+    recorder = RecordingEmbeddings()
+
+    _, result = lc_ingest(sorted(tmp_path.glob("*.pdf")), recorder, tmp_path / "db", "docs_lc", 100, 20, batch_size=4)
+
+    assert result.chunks > 4
+    assert max(recorder.batch_sizes) <= 4
+    assert sum(recorder.batch_sizes) == result.chunks
+
+
+def test_chunk_ids_are_stable_doc_page_index(tmp_path):
+    _write_pdf(tmp_path / "a.pdf", "posting disposition")
+
+    store, _ = lc_ingest([tmp_path / "a.pdf"], BowEmbeddings(), tmp_path / "db", "docs_lc", 800, 150)
+
+    assert store.get()["ids"] == ["a:p1:0"]

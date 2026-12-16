@@ -98,3 +98,15 @@ def test_count_and_ingest(tmp_path):
     result = engine.ingest([tmp_path / "a.pdf"])
 
     assert result.chunks == 1 and engine.count() == 1
+
+
+def test_embedding_model_change_is_a_clear_value_error(tmp_path):
+    from langchain_core.embeddings import DeterministicFakeEmbedding
+
+    _engine(tmp_path, FakeListChatModel(responses=["x"]))  # index built with 64-dim vectors
+    settings = load_settings({"RAG_MIN_SCORE": "0.3", "RAG_DB_DIR": str(tmp_path / "db")})
+    engine = LangChainEngine(settings, DeterministicFakeEmbedding(size=8), FakeListChatModel(responses=["x"]),
+                             health_check=lambda: True)
+
+    with pytest.raises(ValueError, match="ingest"):
+        engine.ask("SRECON reconciliation posting results")

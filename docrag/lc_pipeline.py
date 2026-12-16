@@ -11,6 +11,7 @@ import time
 from pathlib import Path
 from typing import Callable
 
+from chromadb.errors import ChromaError
 from langchain_core.embeddings import Embeddings
 from langchain_core.messages import SystemMessage
 from langchain_core.output_parsers import StrOutputParser
@@ -58,7 +59,13 @@ class LangChainEngine:
         return open_store(self._embeddings, self._settings.db_dir, self._collection)
 
     def _ollama(self, fn):
-        return call_ollama(fn, self._settings.ollama_url)
+        """Run fn, mapping Ollama failures to OllamaUnavailable and index errors to ValueError."""
+        try:
+            return call_ollama(fn, self._settings.ollama_url)
+        except ChromaError as exc:
+            raise ValueError(
+                f"Vector index error: {exc}. If RAG_EMBED_MODEL changed, run ingest again."
+            ) from exc
 
     def ingest(self, pdf_paths: list[Path]) -> IngestResult:
         s = self._settings
@@ -68,7 +75,7 @@ class LangChainEngine:
         return result
 
     def count(self) -> int:
-        return len(self._store().get(include=[])["ids"])
+        return self._ollama(lambda: self._store()._collection.count())
 
     def health(self) -> bool:
         return self._health_check()
