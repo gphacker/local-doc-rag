@@ -3,6 +3,7 @@ from fastapi.testclient import TestClient
 from conftest import FakeLLM
 from docrag.api import create_app
 from docrag.config import load_settings
+from docrag.engines import ClassicEngine
 from docrag.llm import OllamaUnavailable
 from docrag.models import Chunk
 
@@ -10,7 +11,7 @@ SETTINGS = load_settings({"RAG_MIN_SCORE": "0.3"})
 
 
 def _client(store, llm) -> TestClient:
-    return TestClient(create_app(SETTINGS, llm, store))
+    return TestClient(create_app(SETTINGS, ClassicEngine(SETTINGS, llm, store)))
 
 
 def _load(store, llm):
@@ -50,9 +51,9 @@ def test_ask_503_when_ollama_down(store):
 
 def test_ingest_400_without_pdfs(store, fake_llm, tmp_path):
     settings = load_settings({"RAG_DATA_DIR": str(tmp_path / "empty")})
-    response = TestClient(create_app(settings, fake_llm, store)).post("/ingest")
+    response = TestClient(create_app(settings, ClassicEngine(settings, fake_llm, store))).post("/ingest")
     assert response.status_code == 400
 
 
 def test_health(store, fake_llm):
-    assert _client(store, fake_llm).get("/health").json() == {"ollama": True, "chunks": 0}
+    assert _client(store, fake_llm).get("/health").json() == {"engine": "classic", "ollama": True, "chunks": 0}

@@ -39,6 +39,8 @@ def build_chain(domain: str, chat_model: Runnable) -> Runnable:
 class LangChainEngine:
     """Same interface as ClassicEngine: ingest, ask, count, health."""
 
+    name = "langchain"
+
     def __init__(
         self,
         settings: Settings,

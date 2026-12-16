@@ -11,10 +11,9 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 from docrag.config import Settings, load_settings
-from docrag.ingest import ingest
-from docrag.llm import LLM, OllamaClient, OllamaUnavailable
-from docrag.pipeline import MAX_QUESTION_CHARS, EmptyIndex, answer_question
-from docrag.store import VectorStore
+from docrag.engines import Engine, build_engine
+from docrag.llm import OllamaUnavailable
+from docrag.pipeline import MAX_QUESTION_CHARS, EmptyIndex
 
 
 class AskRequest(BaseModel):
@@ -28,7 +27,7 @@ def _error(status: int):
     return handler
 
 
-def create_app(settings: Settings, llm: LLM, store: VectorStore) -> FastAPI:
+def create_app(settings: Settings, engine: Engine) -> FastAPI:
     app = FastAPI(title="local-doc-rag", version="0.1.0")
     app.add_exception_handler(OllamaUnavailable, _error(503))
     app.add_exception_handler(EmptyIndex, _error(409))
@@ -37,22 +36,21 @@ def create_app(settings: Settings, llm: LLM, store: VectorStore) -> FastAPI:
 
     @app.post("/ask")
     def ask(body: AskRequest) -> dict:
-        return asdict(answer_question(body.question, settings, llm, store))
+        return asdict(engine.ask(body.question))
 
     @app.post("/ingest")
     def ingest_docs() -> dict:
         pdfs = sorted(settings.data_dir.glob("*.pdf"))
-        result = ingest(pdfs, settings, llm, store)
+        result = engine.ingest(pdfs)
         return {"chunks": result.chunks, "skipped": [{"file": f, "reason": r} for f, r in result.skipped]}
 
     @app.get("/health")
     def health() -> dict:
-        return {"ollama": llm.health(), "chunks": store.count()}
+        return {"engine": engine.name, "ollama": engine.health(), "chunks": engine.count()}
 
     return app
 
 
 def build_default_app() -> FastAPI:
     settings = load_settings()
-    llm = OllamaClient(settings.ollama_url, settings.chat_model, settings.embed_model)
-    return create_app(settings, llm, VectorStore(settings.db_dir, settings.collection))
+    return create_app(settings, build_engine(settings))

@@ -37,3 +37,16 @@ def test_domain_default_and_override():
     assert load_settings({}).domain == "the provided documents"
     assert load_settings({"RAG_DOMAIN": "the NIOP toll specification"}).domain == "the NIOP toll specification"
     assert load_settings({}).collection == "docs"
+
+
+def test_engine_defaults_to_classic():
+    assert load_settings({}).engine == "classic"
+
+
+def test_engine_accepts_langchain():
+    assert load_settings({"RAG_ENGINE": "LangChain"}).engine == "langchain"
+
+
+def test_rejects_unknown_engine():
+    with pytest.raises(ValueError, match="RAG_ENGINE"):
+        load_settings({"RAG_ENGINE": "llamaindex"})

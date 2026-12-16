@@ -1,4 +1,6 @@
-from docrag.evaluate import retrieval_rank, summarize
+import json
+
+from docrag.evaluate import _write_results, retrieval_rank, summarize
 from docrag.models import Chunk, Retrieved
 
 
@@ -27,3 +29,21 @@ def test_summarize_metrics():
     assert m["mrr"] == round((1 + 0.5 + 0 + 0.25) / 4, 3)
     assert m["correct_refusal_rate"] == 0.5
     assert m["false_refusal_rate"] == 0.25
+
+
+def _run(engine=None, hit=0.84):
+    run = {"date": "2026-12-16", "chunk_size": 800, "chunk_overlap": 150, "top_k": 5, "min_score": 0.45,
+           "hit_rate_at_k": hit, "mrr": 0.5, "correct_refusal_rate": 1.0, "false_refusal_rate": 0.04,
+           "chat_model": "llama3.2:3b", "embed_model": "nomic-embed-text", "n_answerable": 25, "n_unanswerable": 5}
+    return run if engine is None else {**run, "engine": engine}
+
+
+def test_results_table_shows_engine_and_treats_old_runs_as_classic(tmp_path):
+    (tmp_path / "runs.jsonl").write_text(json.dumps(_run()) + "\n")
+
+    _write_results(_run("langchain", hit=0.8), tmp_path)
+
+    table = (tmp_path / "results.md").read_text()
+    assert "| engine |" in table
+    assert "| classic | 800 |" in table
+    assert "| langchain | 800 |" in table

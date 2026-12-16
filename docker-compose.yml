@@ -13,6 +13,7 @@ services:
     environment:
       OLLAMA_URL: http://localhost:11434
       RAG_DOMAIN: ${RAG_DOMAIN:-the provided documents}
+      RAG_ENGINE: ${RAG_ENGINE:-classic}
     volumes:
       - ./data:/app/data
       - ./.chroma:/app/.chroma

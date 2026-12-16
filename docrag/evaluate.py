@@ -10,10 +10,8 @@ from pathlib import Path
 import yaml
 
 from docrag.config import Settings
-from docrag.llm import LLM
+from docrag.engines import Engine
 from docrag.models import Retrieved
-from docrag.pipeline import answer_question
-from docrag.store import VectorStore
 
 EVAL_DIR = Path("eval")
 
@@ -57,8 +55,8 @@ def load_questions(path: Path) -> list[dict]:
     return items
 
 
-def _evaluate_one(item: dict, settings: Settings, llm: LLM, store: VectorStore) -> dict:
-    answer = answer_question(item["question"], settings, llm, store)
+def _evaluate_one(item: dict, engine: Engine) -> dict:
+    answer = engine.ask(item["question"])
     return {
         "id": item["id"],
         "question": item["question"],
@@ -84,11 +82,11 @@ def _write_results(run: dict, out_dir: Path) -> None:
         fh.write(json.dumps(run) + "\n")
     runs = [json.loads(line) for line in log.read_text().splitlines() if line.strip()]
     header = (
-        "| date | chunk | overlap | top_k | min_score | hit@k | MRR | correct refusals | false refusals |\n"
-        "|---|---|---|---|---|---|---|---|---|\n"
+        "| date | engine | chunk | overlap | top_k | min_score | hit@k | MRR | correct refusals | false refusals |\n"
+        "|---|---|---|---|---|---|---|---|---|---|\n"
     )
     lines = [
-        f"| {r['date']} | {r['chunk_size']} | {r['chunk_overlap']} | {r['top_k']} | {r['min_score']} "
+        f"| {r['date']} | {r.get('engine', 'classic')} | {r['chunk_size']} | {r['chunk_overlap']} | {r['top_k']} | {r['min_score']} "
         f"| {r['hit_rate_at_k']} | {r['mrr']} | {r['correct_refusal_rate']} | {r['false_refusal_rate']} |"
         for r in runs
     ]
@@ -97,11 +95,12 @@ def _write_results(run: dict, out_dir: Path) -> None:
     (out_dir / "results.md").write_text("# Evaluation results\n\n" + header + "\n".join(lines) + "\n" + note)
 
 
-def run(settings: Settings, llm: LLM, store: VectorStore, questions_path: Path, out_dir: Path) -> dict:
-    rows = [_evaluate_one(item, settings, llm, store) for item in load_questions(questions_path)]
+def run(settings: Settings, engine: Engine, questions_path: Path, out_dir: Path) -> dict:
+    rows = [_evaluate_one(item, engine) for item in load_questions(questions_path)]
     metrics = summarize(rows, settings.top_k)
     record = {
         "date": date.today().isoformat(),
+        "engine": engine.name,
         "chat_model": settings.chat_model,
         "embed_model": settings.embed_model,
         "chunk_size": settings.chunk_size,
@@ -115,7 +114,7 @@ def run(settings: Settings, llm: LLM, store: VectorStore, questions_path: Path, 
     return record
 
 
-def main(settings: Settings, llm: LLM, store: VectorStore) -> None:
-    record = run(settings, llm, store, EVAL_DIR / "questions.yaml", EVAL_DIR)
+def main(settings: Settings, engine: Engine) -> None:
+    record = run(settings, engine, EVAL_DIR / "questions.yaml", EVAL_DIR)
     print(json.dumps(record, indent=2))
     print(f"Wrote {EVAL_DIR}/results.md and {EVAL_DIR}/answers.csv (label answers by hand)")

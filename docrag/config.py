@@ -8,6 +8,9 @@ from pathlib import Path
 from typing import Mapping
 
 
+ENGINES = ("classic", "langchain")
+
+
 @dataclass(frozen=True)
 class Settings:
     ollama_url: str
@@ -21,6 +24,7 @@ class Settings:
     db_dir: Path
     collection: str
     domain: str
+    engine: str = "classic"
 
 
 def load_settings(env: Mapping[str, str] = os.environ) -> Settings:
@@ -37,6 +41,7 @@ def load_settings(env: Mapping[str, str] = os.environ) -> Settings:
         db_dir=Path(env.get("RAG_DB_DIR", ".chroma")),
         collection=env.get("RAG_COLLECTION", "docs"),
         domain=env.get("RAG_DOMAIN", "the provided documents").strip() or "the provided documents",
+        engine=env.get("RAG_ENGINE", "classic").strip().lower(),
     )
     _validate(settings)
     return settings
@@ -51,5 +56,7 @@ def _validate(s: Settings) -> None:
         )
     if s.top_k < 1:
         raise ValueError(f"top_k must be >= 1, got {s.top_k}")
+    if s.engine not in ENGINES:
+        raise ValueError(f"RAG_ENGINE must be one of {', '.join(ENGINES)}, got {s.engine!r}")
     if not 0.0 <= s.min_score <= 1.0:
         raise ValueError(f"min_score must be in [0, 1], got {s.min_score}")
