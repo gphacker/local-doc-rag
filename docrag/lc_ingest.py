@@ -16,7 +16,7 @@ from langchain_text_splitters import RecursiveCharacterTextSplitter
 from docrag.ingest import _extract_all
 from docrag.models import IngestResult, Page
 
-COSINE = {"hnsw:space": "cosine"}
+COSINE = {"hnsw": {"space": "cosine"}}
 
 
 def pages_to_documents(pages: list[Page]) -> list[Document]:
@@ -36,7 +36,7 @@ def open_store(embeddings: Embeddings, persist_dir: Path, collection: str) -> Ch
         collection_name=collection,
         embedding_function=embeddings,
         persist_directory=str(persist_dir),
-        collection_metadata=COSINE,
+        collection_configuration=COSINE,
     )
 
 

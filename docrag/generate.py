@@ -8,7 +8,7 @@ from docrag.models import Citation, Retrieved
 
 NOT_FOUND = "Not found in the provided documents."
 
-_SYSTEM_TEMPLATE = """You answer questions about {domain}.
+SYSTEM_TEMPLATE = """You answer questions about {domain}.
 Rules:
 1. Use only the numbered context passages below. Do not use outside knowledge.
 2. Cite every statement with the passage number in square brackets, like [1] or [2][3].
@@ -26,11 +26,19 @@ def _header(n: int, hit: Retrieved) -> str:
     return f"[{n}] ({where})"
 
 
+def format_context(hits: list[Retrieved]) -> str:
+    """Numbered passages, each under a '[n] (doc, p.N, section)' header, numbered from 1."""
+    return "\n\n".join(f"{_header(n, h)}\n{h.chunk.text}" for n, h in enumerate(hits, start=1))
+
+
 def build_prompt(question: str, hits: list[Retrieved], domain: str) -> tuple[str, str]:
     """Return (system, user) messages; passages are numbered from 1 in retrieval order."""
-    blocks = [f"{_header(n, h)}\n{h.chunk.text}" for n, h in enumerate(hits, start=1)]
-    user = "Context:\n\n" + "\n\n".join(blocks) + f"\n\nQuestion: {question}"
-    return _SYSTEM_TEMPLATE.format(domain=domain, not_found=NOT_FOUND), user
+    user = f"Context:\n\n{format_context(hits)}\n\nQuestion: {question}"
+    return system_prompt(domain), user
+
+
+def system_prompt(domain: str) -> str:
+    return SYSTEM_TEMPLATE.format(domain=domain, not_found=NOT_FOUND)
 
 
 def parse_citations(answer: str, hits: list[Retrieved]) -> tuple[Citation, ...]:

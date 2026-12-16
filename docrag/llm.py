@@ -22,6 +22,16 @@ class LLM(Protocol):
     def health(self) -> bool: ...
 
 
+def call_ollama(fn: Callable[[], T], url: str) -> T:
+    """Run an Ollama call, turning connection and model errors into OllamaUnavailable."""
+    try:
+        return fn()
+    except (ConnectionError, httpx.HTTPError) as exc:
+        raise OllamaUnavailable(f"Ollama is not reachable at {url}") from exc
+    except ollama.ResponseError as exc:
+        raise OllamaUnavailable(f"Ollama error: {exc.error}") from exc
+
+
 class OllamaClient:
     def __init__(self, url: str, chat_model: str, embed_model: str):
         self._url = url
@@ -30,12 +40,7 @@ class OllamaClient:
         self._client = ollama.Client(host=url)
 
     def _call(self, fn: Callable[[], T]) -> T:
-        try:
-            return fn()
-        except (ConnectionError, httpx.HTTPError) as exc:
-            raise OllamaUnavailable(f"Ollama is not reachable at {self._url}") from exc
-        except ollama.ResponseError as exc:
-            raise OllamaUnavailable(f"Ollama error: {exc.error}") from exc
+        return call_ollama(fn, self._url)
 
     def embed(self, texts: list[str]) -> list[list[float]]:
         response = self._call(lambda: self._client.embed(model=self._embed_model, input=texts))

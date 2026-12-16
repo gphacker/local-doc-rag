@@ -19,7 +19,7 @@ class EmptyIndex(RuntimeError):
         super().__init__("Index is empty; run ingest first")
 
 
-def _validate_question(question: str) -> str:
+def validate_question(question: str) -> str:
     cleaned = question.strip()
     if not cleaned:
         raise ValueError("Question must not be blank")
@@ -30,7 +30,7 @@ def _validate_question(question: str) -> str:
 
 def answer_question(question: str, settings: Settings, llm: LLM, store: VectorStore) -> Answer:
     """Retrieve, gate on score, generate, and map citations. Refusals never raise."""
-    cleaned = _validate_question(question)
+    cleaned = validate_question(question)
     if store.count() == 0:
         raise EmptyIndex()
     started = time.perf_counter()
