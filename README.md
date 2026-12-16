@@ -1,21 +1,20 @@
-# NIOP Spec Assistant: local RAG over the toll interoperability spec
+# local-doc-rag: ask questions about your PDFs, get answers with page citations
 
-Ask questions about the US **National Interoperability (NIOP)** toll specification and
-get answers that cite the document and page, using a local LLM through Ollama with
-no cloud API keys. When the documents don't contain the answer, it says
-**"Not found in the NIOP documents."** instead of guessing.
+A small **retrieval-augmented generation (RAG)** app that runs entirely on your own
+computer with [Ollama](https://ollama.com): no cloud API keys, and no documents leave your
+machine. Put text PDFs in a folder, index them, and ask questions. Every answer cites
+the document and page it came from. When the documents don't contain the answer, it
+replies **"Not found in the provided documents."** instead of guessing.
 
-```text
-$ niop-rag ask "What does Posting Disposition P mean in an SRECON record?"
-P means the transaction was posted successfully or accepted by the Home Agency [1].
-  [1] NIOP_ICD_v2.0 p.33 (6.7 Data Records/Fields)
-```
+**Demo corpus: the US NIOP toll interoperability specification.** The repo includes a
+script that downloads two public IBTTA documents (the NIOP Interface Control Document
+and Business Rules Appendix A), plus a 30-question evaluation set built from them.
+NIOP defines how toll agencies' hubs exchange tag validation lists (TVL/PVL), toll
+transactions (STRAN), corrections (SCORR), reconciliations (SRECON) and
+acknowledgements (ACK). It's a long, table-heavy spec, which makes it a realistic
+test for retrieval.
 
-NIOP defines how toll agencies' hubs exchange tag validation lists (TVL/PVL),
-toll transactions (STRAN), corrections (SCORR), reconciliations (SRECON) and
-acknowledgements (ACK). The spec is long and dense with tables, so finding the
-right field definition or processing rule takes time. This project answers
-those questions from the spec itself.
+<!-- EXAMPLE -->
 
 ## How it works
 
@@ -90,8 +89,8 @@ ollama pull llama3.2:3b         # writes the answers (2 GB)
 ### Step 3: Get the code
 
 ```bash
-git clone https://github.com/gphacker/niop-rag.git
-cd niop-rag
+git clone https://github.com/gphacker/local-doc-rag.git
+cd local-doc-rag
 ```
 
 ### Step 4: Set up Python (one time)
@@ -102,21 +101,23 @@ source .venv/bin/activate              # your prompt now starts with (.venv)
 pip install -r requirements.txt -e .
 ```
 
-In every new terminal, run `cd niop-rag` and `source .venv/bin/activate` again
+In every new terminal, run `cd local-doc-rag` and `source .venv/bin/activate` again
 before using the commands below.
 
-### Step 5: Download the NIOP documents (one time)
+### Step 5: Get documents to ask about
 
 ```bash
-./scripts/download_docs.sh
+./scripts/download_niop_docs.sh
 ```
 
-This saves two public PDFs from IBTTA into the `data/` folder.
+This saves the two public NIOP PDFs from IBTTA into the `data/` folder.
+**To use your own documents instead**, copy your PDF files into `data/` (any text
+PDFs: specs, policies, manuals, reports) and skip the script.
 
 ### Step 6: Build the search index
 
 ```bash
-niop-rag ingest
+docrag ingest
 ```
 
 This reads the PDFs, splits them into chunks and stores them as vectors in the
@@ -126,16 +127,25 @@ Run it again only if the PDFs change.
 ### Step 7: Ask questions
 
 ```bash
-niop-rag ask "What is correction (SCORR) data used for?"
-niop-rag ask "What does ACK Return Code 01 mean?"
+docrag ask "What is correction (SCORR) data used for?"
+docrag ask "What does ACK Return Code 01 mean?"
 ```
 
 Each answer takes several seconds on CPU and lists the pages it came from.
 
+Tell the model what the documents are about. This only changes the wording of
+its instructions; retrieval is the same:
+
+```bash
+export RAG_DOMAIN="the US NIOP toll interoperability specification"
+```
+
+Without it, the default is "the provided documents".
+
 ### Step 8 (optional): Use it from the browser
 
 ```bash
-uvicorn niop_rag.api:build_default_app --factory --port 8000
+uvicorn docrag.api:build_default_app --factory --port 8000
 ```
 
 Open http://localhost:8000/docs, click **POST /ask**, then **Try it out**, type
@@ -168,24 +178,24 @@ macOS/Windows, follow the comment in `docker-compose.yml`.
 | Message | Fix |
 |---|---|
 | `error: Ollama is not reachable at http://localhost:11434` | Start Ollama: `ollama serve &` |
-| `error: Index is empty; run ingest first` | Run `niop-rag ingest` (step 6) |
-| `error: No PDFs to ingest` | Run `./scripts/download_docs.sh` (step 5) |
+| `error: Index is empty; run ingest first` | Run `docrag ingest` (step 6) |
+| `error: No PDFs to ingest` | Put PDFs in `data/` or run `./scripts/download_niop_docs.sh` (step 5) |
 | `Ollama error: model ... not found` | Run the `ollama pull` commands (step 2) |
 | `ensurepip is not available` when creating `.venv` | `sudo apt install python3-venv` |
-| `niop-rag: command not found` | Activate the environment: `source .venv/bin/activate` |
+| `docrag: command not found` | Activate the environment: `source .venv/bin/activate` |
 
 ### Settings (optional)
 
 Change behaviour with environment variables, for example
-`NIOP_TOP_K=8 niop-rag ask "..."`:
-`OLLAMA_URL`, `NIOP_CHAT_MODEL`, `NIOP_EMBED_MODEL`, `NIOP_CHUNK_SIZE` (800),
-`NIOP_CHUNK_OVERLAP` (150), `NIOP_TOP_K` (5), `NIOP_MIN_SCORE` (0.45),
-`NIOP_DATA_DIR`, `NIOP_DB_DIR`, `NIOP_COLLECTION`.
+`RAG_TOP_K=8 docrag ask "..."`:
+`RAG_DOMAIN` ("the provided documents"), `OLLAMA_URL`, `RAG_CHAT_MODEL`, `RAG_EMBED_MODEL`, `RAG_CHUNK_SIZE` (800),
+`RAG_CHUNK_OVERLAP` (150), `RAG_TOP_K` (5), `RAG_MIN_SCORE` (0.45),
+`RAG_DATA_DIR` (data), `RAG_DB_DIR` (.chroma), `RAG_COLLECTION` (docs).
 
 ## Project layout
 
 ```text
-niop_rag/
+docrag/
   config.py      settings from environment variables, validated
   models.py      immutable data types: Page, Chunk, Retrieved, Citation, Answer
   pdf.py         PDF → page text + table rows (pdfplumber)
@@ -197,22 +207,22 @@ niop_rag/
   generate.py    context-only prompt, [n] citation parsing, "Not found" detection
   pipeline.py    answer_question(): the one entry point used by API, CLI and eval
   api.py         FastAPI app: /ask, /ingest, /health
-  cli.py         niop-rag ingest | ask | eval
+  cli.py         docrag ingest | ask | eval
   evaluate.py    gold-question metrics, results table, answers CSV
 eval/            questions.yaml (gold set), results.md, runs.jsonl
-scripts/         download_docs.sh (public IBTTA PDFs)
+scripts/         download_niop_docs.sh (public IBTTA PDFs for the demo)
 tests/           unit + API tests (fake LLM) and one slow end-to-end test
 docs/            design spec and implementation plan
 ```
 
-## Evaluation
+## Evaluation (NIOP demo)
 
 [`eval/questions.yaml`](eval/questions.yaml) has 30 questions: 25 answerable ones,
 each with the document and page(s) that hold the answer, and 5 deliberately
 unanswerable ones (FASTag class codes, Florida Turnpike rates, and so on).
 
 ```bash
-niop-rag eval      # writes eval/results.md and eval/answers.csv
+docrag eval      # writes eval/results.md and eval/answers.csv
 ```
 
 | Metric | Meaning |
@@ -238,11 +248,13 @@ pytest -m slow      # end-to-end against a real local Ollama and the PDFs
 
 - A 3B model on CPU is slow (several seconds per answer) and can phrase things loosely.
 - Table extraction from PDFs isn't perfect. Very wide tables can be split across chunks.
-- English only, and only the two public documents below.
+- Scanned PDFs (images of pages) have no text to extract, so they're skipped; there's no OCR.
+- Password-protected PDFs can't be read.
+- Works best in English; both models are mainly English.
 
-## Sources
+## Demo documents
 
-Only public documents published by IBTTA are used. The download script fetches
+The demo uses only public documents published by IBTTA. The download script fetches
 them; they aren't committed to this repository.
 
 - NIOP Interface Control Document, Version 2.0 (May 2023)

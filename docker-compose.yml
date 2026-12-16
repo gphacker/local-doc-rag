@@ -8,6 +8,7 @@ services:
     network_mode: host
     environment:
       OLLAMA_URL: http://localhost:11434
+      RAG_DOMAIN: ${RAG_DOMAIN:-the provided documents}
     volumes:
       - ./data:/app/data
       - ./.chroma:/app/.chroma
