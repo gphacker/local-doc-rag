@@ -1,0 +1,8 @@
+.venv/
+data/
+.chroma/
+__pycache__/
+*.pyc
+.pytest_cache/
+eval/answers.csv
+.superpowers/
