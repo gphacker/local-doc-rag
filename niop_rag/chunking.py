@@ -6,7 +6,7 @@ import re
 
 from niop_rag.models import Chunk, Page
 
-_HEADING = re.compile(r"^\d+(\.\d+)*\.?\s+[A-Z][^\n]{2,80}$")
+_HEADING = re.compile(r"^\d{1,2}(\.\d+)*\s+[A-Z][^\n]{2,80}$")
 
 
 def detect_section(line: str) -> str | None:

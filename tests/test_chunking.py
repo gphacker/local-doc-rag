@@ -39,3 +39,11 @@ def test_chunk_ids_unique():
     pages = [Page("ICD", 1, "x" * 1500), Page("ICD", 2, "y" * 1500)]
     ids = [c.chunk_id for c in chunk_pages(pages, size=500, overlap=100)]
     assert len(ids) == len(set(ids))
+
+
+def test_numbered_list_items_and_years_are_not_sections():
+    assert detect_section("1. Omitting a tag from a Bulk TVL automatically makes the") is None
+    assert detect_section("10. Rejected Amount $") is None
+    assert detect_section("2018 Added XML Definitions and samples from ETCC.") is None
+    assert detect_section("2.2 SFTP File Transfer Guidelines") == "2.2 SFTP File Transfer Guidelines"
+    assert detect_section("1 Introduction") == "1 Introduction"
