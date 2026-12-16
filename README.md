@@ -63,8 +63,25 @@ so the LLM isn't called) and a **model refusal** (relevant-looking text was
 retrieved, but it doesn't answer the question). The API reports which one fired in
 `refusal_reason`.
 
-The pipeline is plain Python (the `ollama` and `chromadb` clients, no LangChain),
-so each step can be read and explained.
+### Two engines: hand-built and LangChain
+
+The same pipeline is implemented twice, behind one interface (`ingest`, `ask`,
+`count`, `health`), so the two can be compared on the same questions:
+
+| Step | `classic` engine (default) | `langchain` engine |
+|---|---|---|
+| PDF text + tables | pdfplumber (`pdf.py`) | same: shared, so both index identical text |
+| Chunking | own page-bounded splitter that labels each chunk with its section heading (`chunking.py`) | `RecursiveCharacterTextSplitter`, per page, no section labels |
+| Embeddings | `ollama` client | `OllamaEmbeddings` |
+| Vector store | `chromadb` client (`store.py`) | `langchain_chroma.Chroma` |
+| Retrieval | own top-k + cosine score | `similarity_search_with_relevance_scores` |
+| Prompt + model | own prompt builder + `ollama` chat | LCEL chain: `ChatPromptTemplate \| ChatOllama \| StrOutputParser` |
+| Threshold, refusals, citations | shared (`retrieve.py`, `generate.py`) | shared |
+
+Pick one with `--engine langchain` on the command line or `RAG_ENGINE=langchain`.
+Each engine keeps its own Chroma collection (`docs` and `docs_lc`), so build the
+index once per engine. The hand-built engine shows every step in plain Python; the
+LangChain engine shows the same design with standard framework components.
 
 ## How to run it (step by step)
 
@@ -129,8 +146,16 @@ docrag ingest
 ```
 
 This reads the PDFs, splits them into chunks and stores them as vectors in the
-`.chroma/` folder. It takes about 2 minutes and prints `Indexed 250 chunks`.
+`.chroma/` folder. It takes about 2 minutes and prints `Indexed 250 chunks (classic engine)`.
 Run it again only if the PDFs change.
+
+To use the LangChain engine instead, build its index too, then add the same flag
+when you ask:
+
+```bash
+docrag --engine langchain ingest
+docrag --engine langchain ask "What is correction (SCORR) data used for?"
+```
 
 ### Step 7: Ask questions
 
@@ -200,7 +225,8 @@ Change behaviour with environment variables, for example
 `RAG_TOP_K=8 docrag ask "..."`:
 `RAG_DOMAIN` ("the provided documents"), `OLLAMA_URL`, `RAG_CHAT_MODEL`, `RAG_EMBED_MODEL`, `RAG_CHUNK_SIZE` (800),
 `RAG_CHUNK_OVERLAP` (150), `RAG_TOP_K` (5), `RAG_MIN_SCORE` (0.45),
-`RAG_DATA_DIR` (data), `RAG_DB_DIR` (.chroma), `RAG_COLLECTION` (docs).
+`RAG_DATA_DIR` (data), `RAG_DB_DIR` (.chroma), `RAG_COLLECTION` (docs),
+`RAG_ENGINE` (classic; or langchain).
 
 ## Project layout
 
@@ -215,9 +241,12 @@ docrag/
   ingest.py      extract → chunk → embed → store
   retrieve.py    top-k search + score threshold
   generate.py    context-only prompt, [n] citation parsing, "Not found" detection
-  pipeline.py    answer_question(): the one entry point used by API, CLI and eval
+  pipeline.py    answer_question(): the hand-built question-answering flow
+  lc_ingest.py   LangChain ingestion: Documents, RecursiveCharacterTextSplitter, langchain-chroma
+  lc_pipeline.py LangChain question answering: LCEL chain with ChatPromptTemplate and ChatOllama
+  engines.py     one interface for both engines; RAG_ENGINE / --engine picks one
   api.py         FastAPI app: /ask, /ingest, /health
-  cli.py         docrag ingest | ask | eval
+  cli.py         docrag [--engine classic|langchain] ingest | ask | eval
   evaluate.py    gold-question metrics, results table, answers CSV
 eval/            questions.yaml (gold set); `docrag eval` writes results.md and runs.jsonl here
 scripts/         download_niop_docs.sh (public IBTTA PDFs for the demo)
@@ -231,7 +260,8 @@ each with the document and page(s) that hold the answer, and 5 deliberately
 unanswerable ones (FASTag class codes, Florida Turnpike rates, and so on).
 
 ```bash
-docrag eval      # writes eval/results.md and eval/answers.csv
+docrag eval                      # writes eval/results.md and eval/answers_classic.csv
+docrag --engine langchain eval   # same questions, LangChain engine
 ```
 
 | Metric | Meaning |
@@ -241,27 +271,38 @@ docrag eval      # writes eval/results.md and eval/answers.csv
 | correct refusals | Share of unanswerable questions answered "Not found" |
 | false refusals | Share of answerable questions wrongly refused |
 
-Answer **faithfulness** is labelled by hand in `eval/answers.csv` rather than by
+Answer **faithfulness** is labelled by hand in `eval/answers_<engine>.csv` rather than by
 an LLM judge, because a 3B model grading its own answers isn't reliable.
 
-### Baseline results (NIOP demo, 30 questions, laptop CPU)
+### Results: hand-built vs LangChain (NIOP demo, 30 questions, laptop CPU)
 
-| Setting | hit@5 | MRR | Correct refusals (5 unanswerable) | False refusals (25 answerable) |
-|---|---|---|---|---|
-| chunk 800 / overlap 150 / top-k 5 / min score 0.45 | **0.84** | 0.537 | **1.00** (5/5) | 0.04 (1/25) |
+Same PDFs, same settings (chunk 800 / overlap 150 / top-k 5 / min score 0.45), same
+models (`llama3.2:3b`, `nomic-embed-text`), same prompt rules, run on the same day:
+
+| Engine | hit@5 | MRR | Correct refusals (5 unanswerable) | False refusals (25 answerable) | Eval time |
+|---|---|---|---|---|---|
+| `classic` (hand-built) | 0.84 (21/25) | 0.537 | **1.00** (5/5) | 0.04 (1/25) | 25 min |
+| `langchain` | **0.88** (22/25) | 0.543 | **1.00** (5/5) | 0.04 (1/25) | 22 min |
 
 What this shows:
 
-- **Retrieval works.** For 21 of 25 answerable questions, a page that holds the answer is
-  in the top 5 chunks.
-- **Refusal works.** All 5 off-topic questions (FASTag codes, Florida Turnpike rates, and so
-  on) got "Not found", and only 1 answerable question was wrongly refused. Unanswerable
-  questions still score about 0.6 similarity, so the model's refusal does this work, not
-  the threshold.
-- **Answer wording is the weak spot.** The 3B model sometimes answers with only citation
-  markers (`[1]`), or copies the passage headers instead of writing a sentence. Those
-  answers come back short or empty. The retrieved chunks are correct in these cases; the
-  small model is what falls short. Next steps: clearer passage formatting in the prompt, or a larger
+- **Retrieval is about the same; LangChain finds one more page.** LangChain's
+  `RecursiveCharacterTextSplitter` breaks text at paragraph and sentence boundaries,
+  while the hand-built splitter cuts fixed windows. That gave one more answerable
+  question a correct page in the top 5. With 25 questions, one question is 4 points,
+  so this is a small difference, not a clear win.
+- **Refusal behaviour is identical.** Both refused all 5 off-topic questions and wrongly
+  refused 1 answerable one (a different one in each engine). Unanswerable questions
+  still score about 0.6 similarity, so the model's refusal does this work, not the threshold.
+- **The hand-built engine labels chunks with section headings; LangChain doesn't.** The
+  model sees `p.33, 6.7 Data Records/Fields` instead of only `p.33`. It didn't change
+  the scores here, but the citations are more informative.
+- **Answer wording is the weak spot in both.** In each engine, 7 of 25 answers came back
+  short or empty: the 3B model sometimes replies with only citation markers (`[1]`),
+  copies passage headers, or answers correctly but without any `[n]` citation. The
+  retrieved chunks are correct in these cases; the small model is what falls short. The
+  slow end-to-end tests check that answers carry citations, and they currently fail
+  for this reason. Next steps: clearer passage formatting in the prompt, or a larger
   chat model (`RAG_CHAT_MODEL`).
 
 Full history: [`eval/results.md`](eval/results.md) and [`eval/runs.jsonl`](eval/runs.jsonl).
@@ -275,7 +316,7 @@ pytest -m slow      # end-to-end against a real local Ollama and the PDFs
 
 ## Limitations
 
-- A 3B model on CPU is slow (several seconds per answer) and can phrase things loosely.
+- A 3B model on CPU is slow (several seconds per answer), can phrase things loosely, and sometimes answers without citing a passage.
 - Table extraction from PDFs isn't perfect. Very wide tables can be split across chunks.
 - Scanned PDFs (images of pages) have no text to extract, so they're skipped; there's no OCR.
 - Password-protected or corrupt PDFs can't be read. They are skipped with a warning, and the other files are still indexed.
