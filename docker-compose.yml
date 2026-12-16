@@ -1,0 +1,13 @@
+# Runs the API only; Ollama runs on the host (`ollama serve`) so models are not stored twice.
+# Linux: host networking lets the container reach host Ollama on localhost:11434.
+# macOS/Windows: remove network_mode, add ports ["8000:8000"] and set
+#   OLLAMA_URL=http://host.docker.internal:11434
+services:
+  api:
+    build: .
+    network_mode: host
+    environment:
+      OLLAMA_URL: http://localhost:11434
+    volumes:
+      - ./data:/app/data
+      - ./.chroma:/app/.chroma
