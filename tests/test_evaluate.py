@@ -47,3 +47,25 @@ def test_results_table_shows_engine_and_treats_old_runs_as_classic(tmp_path):
     assert "| engine |" in table
     assert "| classic | 800 |" in table
     assert "| langchain | 800 |" in table
+
+
+class _StubEngine:
+    name = "langchain"
+
+    def ask(self, question):
+        from docrag.models import Answer
+        return Answer("Not found in the provided documents.", True, "below_threshold", (), (), 1)
+
+
+def test_each_engine_writes_its_own_answers_file(tmp_path):
+    from docrag.config import load_settings
+    from docrag.evaluate import run
+
+    questions = tmp_path / "questions.yaml"
+    questions.write_text("- {id: q1, question: 'Unrelated?', answerable: false, expected: []}\n")
+
+    record = run(load_settings({}), _StubEngine(), questions, tmp_path)
+
+    assert record["engine"] == "langchain"
+    assert (tmp_path / "answers_langchain.csv").exists()
+    assert not (tmp_path / "answers.csv").exists()

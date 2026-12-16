@@ -68,9 +68,9 @@ def _evaluate_one(item: dict, engine: Engine) -> dict:
     }
 
 
-def _write_answers(rows: list[dict], out_dir: Path) -> None:
+def _write_answers(rows: list[dict], out_dir: Path, engine: str) -> None:
     fields = ["id", "question", "answer", "citations", "refused", "label"]
-    with (out_dir / "answers.csv").open("w", newline="") as fh:
+    with (out_dir / f"answers_{engine}.csv").open("w", newline="") as fh:
         writer = csv.DictWriter(fh, fieldnames=fields, extrasaction="ignore")
         writer.writeheader()
         writer.writerows({**r, "label": ""} for r in rows)
@@ -109,7 +109,7 @@ def run(settings: Settings, engine: Engine, questions_path: Path, out_dir: Path)
         "min_score": settings.min_score,
         **metrics,
     }
-    _write_answers(rows, out_dir)
+    _write_answers(rows, out_dir, engine.name)
     _write_results(record, out_dir)
     return record
 
@@ -117,4 +117,4 @@ def run(settings: Settings, engine: Engine, questions_path: Path, out_dir: Path)
 def main(settings: Settings, engine: Engine) -> None:
     record = run(settings, engine, EVAL_DIR / "questions.yaml", EVAL_DIR)
     print(json.dumps(record, indent=2))
-    print(f"Wrote {EVAL_DIR}/results.md and {EVAL_DIR}/answers.csv (label answers by hand)")
+    print(f"Wrote {EVAL_DIR}/results.md and {EVAL_DIR}/answers_{engine.name}.csv (label answers by hand)")

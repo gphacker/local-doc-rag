@@ -4,6 +4,6 @@ data/
 __pycache__/
 *.pyc
 .pytest_cache/
-eval/answers.csv
+eval/answers*.csv
 .superpowers/
 *.egg-info/
