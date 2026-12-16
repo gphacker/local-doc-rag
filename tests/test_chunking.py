@@ -1,5 +1,5 @@
-from niop_rag.chunking import chunk_pages, detect_section
-from niop_rag.models import Page
+from docrag.chunking import chunk_pages, detect_section
+from docrag.models import Page
 
 
 def test_detect_section():

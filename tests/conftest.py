@@ -4,7 +4,7 @@ import re
 
 import pytest
 
-from niop_rag.store import VectorStore
+from docrag.store import VectorStore
 
 DIM = 64
 

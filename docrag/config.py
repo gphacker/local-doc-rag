@@ -20,21 +20,23 @@ class Settings:
     data_dir: Path
     db_dir: Path
     collection: str
+    domain: str
 
 
 def load_settings(env: Mapping[str, str] = os.environ) -> Settings:
     """Build Settings from env vars; raise ValueError on inconsistent values."""
     settings = Settings(
         ollama_url=env.get("OLLAMA_URL", "http://localhost:11434"),
-        chat_model=env.get("NIOP_CHAT_MODEL", "llama3.2:3b"),
-        embed_model=env.get("NIOP_EMBED_MODEL", "nomic-embed-text"),
-        chunk_size=int(env.get("NIOP_CHUNK_SIZE", "800")),
-        chunk_overlap=int(env.get("NIOP_CHUNK_OVERLAP", "150")),
-        top_k=int(env.get("NIOP_TOP_K", "5")),
-        min_score=float(env.get("NIOP_MIN_SCORE", "0.45")),
-        data_dir=Path(env.get("NIOP_DATA_DIR", "data")),
-        db_dir=Path(env.get("NIOP_DB_DIR", ".chroma")),
-        collection=env.get("NIOP_COLLECTION", "niop"),
+        chat_model=env.get("RAG_CHAT_MODEL", "llama3.2:3b"),
+        embed_model=env.get("RAG_EMBED_MODEL", "nomic-embed-text"),
+        chunk_size=int(env.get("RAG_CHUNK_SIZE", "800")),
+        chunk_overlap=int(env.get("RAG_CHUNK_OVERLAP", "150")),
+        top_k=int(env.get("RAG_TOP_K", "5")),
+        min_score=float(env.get("RAG_MIN_SCORE", "0.45")),
+        data_dir=Path(env.get("RAG_DATA_DIR", "data")),
+        db_dir=Path(env.get("RAG_DB_DIR", ".chroma")),
+        collection=env.get("RAG_COLLECTION", "docs"),
+        domain=env.get("RAG_DOMAIN", "the provided documents").strip() or "the provided documents",
     )
     _validate(settings)
     return settings

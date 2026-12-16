@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 
-from niop_rag.models import Chunk, Page
+from docrag.models import Chunk, Page
 
 _HEADING = re.compile(r"^\d{1,2}(\.\d+)*\s+[A-Z][^\n]{2,80}$")
 

@@ -1,5 +1,5 @@
-from niop_rag.generate import NOT_FOUND, build_prompt, is_not_found, parse_citations
-from niop_rag.models import Chunk, Retrieved
+from docrag.generate import NOT_FOUND, build_prompt, is_not_found, parse_citations
+from docrag.models import Chunk, Retrieved
 
 
 def _hits(n: int = 5) -> list[Retrieved]:
@@ -10,7 +10,7 @@ def _hits(n: int = 5) -> list[Retrieved]:
 
 
 def test_prompt_numbers_chunks_with_doc_and_page():
-    system, user = build_prompt("What is a STRAN?", _hits(2))
+    system, user = build_prompt("What is a STRAN?", _hits(2), domain="the provided documents")
     assert NOT_FOUND in system
     assert "[1] (NIOP_ICD_v2.0, p.11, 4.1 Section)\nchunk text 1" in user
     assert "[2] (NIOP_ICD_v2.0, p.12, 4.2 Section)" in user
@@ -28,6 +28,16 @@ def test_parse_citations_drops_out_of_range():
 
 
 def test_is_not_found_variants():
-    assert is_not_found("Not found in the NIOP documents.")
-    assert is_not_found("  not found in the NIOP documents")
+    assert is_not_found("Not found in the provided documents.")
+    assert is_not_found("  not found in the provided documents")
     assert not is_not_found("The STRAN is not found in the TVL.")
+
+
+def test_prompt_uses_configured_domain():
+    system, _ = build_prompt("q", _hits(1), domain="the NIOP toll specification")
+    assert "You answer questions about the NIOP toll specification." in system
+
+
+def test_not_found_text_is_generic():
+    assert NOT_FOUND == "Not found in the provided documents."
+    assert is_not_found("Not found in the provided documents.")

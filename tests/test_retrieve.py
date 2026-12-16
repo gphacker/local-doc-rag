@@ -1,6 +1,6 @@
-from niop_rag.config import load_settings
-from niop_rag.models import Chunk, Retrieved
-from niop_rag.retrieve import above_threshold, retrieve
+from docrag.config import load_settings
+from docrag.models import Chunk, Retrieved
+from docrag.retrieve import above_threshold, retrieve
 
 
 def _hit(score: float, n: int = 0) -> Retrieved:
@@ -15,6 +15,6 @@ def test_above_threshold_filters():
 def test_retrieve_returns_top_k(store, fake_llm):
     chunks = [Chunk(f"ICD:p{i}:0", "ICD", i, None, f"toll record number {i} stran") for i in range(10)]
     store.replace(chunks, fake_llm.embed([c.text for c in chunks]))
-    hits = retrieve("stran toll record", load_settings({"NIOP_TOP_K": "3"}), fake_llm, store)
+    hits = retrieve("stran toll record", load_settings({"RAG_TOP_K": "3"}), fake_llm, store)
     assert len(hits) == 3
     assert [h.score for h in hits] == sorted((h.score for h in hits), reverse=True)

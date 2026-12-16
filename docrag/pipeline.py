@@ -4,12 +4,12 @@ from __future__ import annotations
 
 import time
 
-from niop_rag.config import Settings
-from niop_rag.generate import NOT_FOUND, build_prompt, is_not_found, parse_citations
-from niop_rag.llm import LLM
-from niop_rag.models import Answer
-from niop_rag.retrieve import above_threshold, retrieve
-from niop_rag.store import VectorStore
+from docrag.config import Settings
+from docrag.generate import NOT_FOUND, build_prompt, is_not_found, parse_citations
+from docrag.llm import LLM
+from docrag.models import Answer
+from docrag.retrieve import above_threshold, retrieve
+from docrag.store import VectorStore
 
 MAX_QUESTION_CHARS = 500
 
@@ -43,7 +43,7 @@ def answer_question(question: str, settings: Settings, llm: LLM, store: VectorSt
 
     if not context:
         return done(NOT_FOUND, "below_threshold")
-    system, user = build_prompt(cleaned, context)
+    system, user = build_prompt(cleaned, context, settings.domain)
     reply = llm.chat(system, user).strip()
     if is_not_found(reply):
         return done(NOT_FOUND, "model_not_found")

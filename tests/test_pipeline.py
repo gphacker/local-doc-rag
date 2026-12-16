@@ -1,11 +1,11 @@
 import pytest
 
 from conftest import FakeLLM
-from niop_rag.config import load_settings
-from niop_rag.models import Chunk
-from niop_rag.pipeline import EmptyIndex, answer_question
+from docrag.config import load_settings
+from docrag.models import Chunk
+from docrag.pipeline import EmptyIndex, answer_question
 
-SETTINGS = load_settings({"NIOP_MIN_SCORE": "0.3"})
+SETTINGS = load_settings({"RAG_MIN_SCORE": "0.3"})
 
 
 def _load(store, llm):
@@ -26,7 +26,7 @@ def test_below_threshold_refuses_without_calling_chat(store):
 
 
 def test_model_not_found_refuses(store):
-    llm = FakeLLM(reply="Not found in the NIOP documents.")
+    llm = FakeLLM(reply="Not found in the provided documents.")
     _load(store, llm)
     answer = answer_question("SRECON reconciliation posting results", SETTINGS, llm, store)
     assert answer.refused and answer.refusal_reason == "model_not_found"

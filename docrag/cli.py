@@ -1,19 +1,19 @@
-"""Command line: niop-rag ingest | ask "<question>" | eval"""
+"""Command line: docrag ingest | ask "<question>" | eval"""
 
 from __future__ import annotations
 
 import argparse
 import sys
 
-from niop_rag.config import load_settings
-from niop_rag.ingest import ingest
-from niop_rag.llm import OllamaClient, OllamaUnavailable
-from niop_rag.pipeline import EmptyIndex, answer_question
-from niop_rag.store import VectorStore
+from docrag.config import load_settings
+from docrag.ingest import ingest
+from docrag.llm import OllamaClient, OllamaUnavailable
+from docrag.pipeline import EmptyIndex, answer_question
+from docrag.store import VectorStore
 
 
 def _parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="niop-rag", description="Ask questions about the NIOP spec")
+    parser = argparse.ArgumentParser(prog="docrag", description="Ask questions about your PDFs, with page citations")
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("ingest", help="index the PDFs in the data directory")
     ask = sub.add_parser("ask", help="ask one question")
@@ -34,7 +34,7 @@ def _run(command: str, args: argparse.Namespace) -> None:
         for c in answer.citations:
             print(f"  [{c.n}] {c.doc} p.{c.page}" + (f" ({c.section})" if c.section else ""))
     else:
-        from niop_rag.evaluate import main as run_eval
+        from docrag.evaluate import main as run_eval
 
         run_eval(settings, llm, store)
 

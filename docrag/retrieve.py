@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-from niop_rag.config import Settings
-from niop_rag.llm import LLM
-from niop_rag.models import Retrieved
-from niop_rag.store import VectorStore
+from docrag.config import Settings
+from docrag.llm import LLM
+from docrag.models import Retrieved
+from docrag.store import VectorStore
 
 
 def retrieve(question: str, settings: Settings, llm: LLM, store: VectorStore) -> list[Retrieved]:

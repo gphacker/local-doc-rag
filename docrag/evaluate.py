@@ -9,11 +9,11 @@ from pathlib import Path
 
 import yaml
 
-from niop_rag.config import Settings
-from niop_rag.llm import LLM
-from niop_rag.models import Retrieved
-from niop_rag.pipeline import answer_question
-from niop_rag.store import VectorStore
+from docrag.config import Settings
+from docrag.llm import LLM
+from docrag.models import Retrieved
+from docrag.pipeline import answer_question
+from docrag.store import VectorStore
 
 EVAL_DIR = Path("eval")
 

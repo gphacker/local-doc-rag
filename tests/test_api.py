@@ -1,12 +1,12 @@
 from fastapi.testclient import TestClient
 
 from conftest import FakeLLM
-from niop_rag.api import create_app
-from niop_rag.config import load_settings
-from niop_rag.llm import OllamaUnavailable
-from niop_rag.models import Chunk
+from docrag.api import create_app
+from docrag.config import load_settings
+from docrag.llm import OllamaUnavailable
+from docrag.models import Chunk
 
-SETTINGS = load_settings({"NIOP_MIN_SCORE": "0.3"})
+SETTINGS = load_settings({"RAG_MIN_SCORE": "0.3"})
 
 
 def _client(store, llm) -> TestClient:
@@ -49,7 +49,7 @@ def test_ask_503_when_ollama_down(store):
 
 
 def test_ingest_400_without_pdfs(store, fake_llm, tmp_path):
-    settings = load_settings({"NIOP_DATA_DIR": str(tmp_path / "empty")})
+    settings = load_settings({"RAG_DATA_DIR": str(tmp_path / "empty")})
     response = TestClient(create_app(settings, fake_llm, store)).post("/ingest")
     assert response.status_code == 400
 

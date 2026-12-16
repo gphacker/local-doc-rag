@@ -1,8 +1,8 @@
 import pytest
 
-from niop_rag.config import load_settings
-from niop_rag.ingest import ingest
-from niop_rag.models import Chunk
+from docrag.config import load_settings
+from docrag.ingest import ingest
+from docrag.models import Chunk
 
 
 def _chunks():

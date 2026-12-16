@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pdfplumber
 
-from niop_rag.models import Page
+from docrag.models import Page
 
 
 def _table_lines(table: list[list[str | None]]) -> list[str]:

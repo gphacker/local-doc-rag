@@ -6,7 +6,7 @@ from pathlib import Path
 
 import chromadb
 
-from niop_rag.models import Chunk, Retrieved
+from docrag.models import Chunk, Retrieved
 
 
 class VectorStore:

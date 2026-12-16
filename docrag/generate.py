@@ -4,15 +4,15 @@ from __future__ import annotations
 
 import re
 
-from niop_rag.models import Citation, Retrieved
+from docrag.models import Citation, Retrieved
 
-NOT_FOUND = "Not found in the NIOP documents."
+NOT_FOUND = "Not found in the provided documents."
 
-SYSTEM_PROMPT = f"""You answer questions about the NIOP toll interoperability specification.
+_SYSTEM_TEMPLATE = """You answer questions about {domain}.
 Rules:
 1. Use only the numbered context passages below. Do not use outside knowledge.
 2. Cite every statement with the passage number in square brackets, like [1] or [2][3].
-3. If the context does not answer the question, reply exactly: {NOT_FOUND}
+3. If the context does not answer the question, reply exactly: {not_found}
 4. Be concise and precise; keep field names, file names and codes exactly as written."""
 
 _CITE = re.compile(r"\[(\d+)\]")
@@ -24,11 +24,11 @@ def _header(n: int, hit: Retrieved) -> str:
     return f"[{n}] ({where})"
 
 
-def build_prompt(question: str, hits: list[Retrieved]) -> tuple[str, str]:
+def build_prompt(question: str, hits: list[Retrieved], domain: str) -> tuple[str, str]:
     """Return (system, user) messages; passages are numbered from 1 in retrieval order."""
     blocks = [f"{_header(n, h)}\n{h.chunk.text}" for n, h in enumerate(hits, start=1)]
     user = "Context:\n\n" + "\n\n".join(blocks) + f"\n\nQuestion: {question}"
-    return SYSTEM_PROMPT, user
+    return _SYSTEM_TEMPLATE.format(domain=domain, not_found=NOT_FOUND), user
 
 
 def parse_citations(answer: str, hits: list[Retrieved]) -> tuple[Citation, ...]:

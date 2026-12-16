@@ -3,16 +3,16 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "niop-rag"
+name = "local-doc-rag"
 version = "0.1.0"
-description = "Local RAG assistant for the public NIOP toll interoperability specification"
+description = "Local RAG assistant that answers questions about your PDFs with page citations"
 requires-python = ">=3.10"
 
 [project.scripts]
-niop-rag = "niop_rag.cli:main"
+docrag = "docrag.cli:main"
 
 [tool.setuptools]
-packages = ["niop_rag"]
+packages = ["docrag"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

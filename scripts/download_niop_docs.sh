@@ -3,7 +3,7 @@
 # Only these public files are used by this project.
 set -euo pipefail
 
-DATA_DIR="${NIOP_DATA_DIR:-data}"
+DATA_DIR="${RAG_DATA_DIR:-data}"
 BASE="https://www.ibtta.org/sites/default/files/documents/Jobs"
 mkdir -p "$DATA_DIR"
 

@@ -1,5 +1,5 @@
-from niop_rag.evaluate import retrieval_rank, summarize
-from niop_rag.models import Chunk, Retrieved
+from docrag.evaluate import retrieval_rank, summarize
+from docrag.models import Chunk, Retrieved
 
 
 def _hit(doc: str, page: int) -> Retrieved:
