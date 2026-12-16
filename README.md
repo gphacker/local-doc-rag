@@ -244,7 +244,27 @@ docrag eval      # writes eval/results.md and eval/answers.csv
 Answer **faithfulness** is labelled by hand in `eval/answers.csv` rather than by
 an LLM judge, because a 3B model grading its own answers isn't reliable.
 
-Results for the demo set will be published in [`eval/results.md`](eval/results.md) after the first full run (about 30 minutes on CPU).
+### Baseline results (NIOP demo, 30 questions, laptop CPU)
+
+| Setting | hit@5 | MRR | Correct refusals (5 unanswerable) | False refusals (25 answerable) |
+|---|---|---|---|---|
+| chunk 800 / overlap 150 / top-k 5 / min score 0.45 | **0.84** | 0.537 | **1.00** (5/5) | 0.04 (1/25) |
+
+What this shows:
+
+- **Retrieval works.** For 21 of 25 answerable questions, a page that holds the answer is
+  in the top 5 chunks.
+- **Refusal works.** All 5 off-topic questions (FASTag codes, Florida Turnpike rates, and so
+  on) got "Not found", and only 1 answerable question was wrongly refused. Unanswerable
+  questions still score about 0.6 similarity, so the model's refusal does this work, not
+  the threshold.
+- **Answer wording is the weak spot.** The 3B model sometimes answers with only citation
+  markers (`[1]`), or copies the passage headers instead of writing a sentence. Those
+  answers come back short or empty. The retrieved chunks are correct in these cases; the
+  small model is what falls short. Next steps: clearer passage formatting in the prompt, or a larger
+  chat model (`RAG_CHAT_MODEL`).
+
+Full history: [`eval/results.md`](eval/results.md) and [`eval/runs.jsonl`](eval/runs.jsonl).
 
 ## Tests
 

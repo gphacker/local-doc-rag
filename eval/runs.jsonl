@@ -1,0 +1,1 @@
+{"date": "2026-12-16", "chat_model": "llama3.2:3b", "embed_model": "nomic-embed-text", "chunk_size": 800, "chunk_overlap": 150, "top_k": 5, "min_score": 0.45, "n_answerable": 25, "n_unanswerable": 5, "hit_rate_at_k": 0.84, "mrr": 0.537, "correct_refusal_rate": 1.0, "false_refusal_rate": 0.04}
